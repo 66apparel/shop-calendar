@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="66 Calendar">
-<title>66 Calendar</title>
+<meta name="apple-mobile-web-app-title" content="66 Posts">
+<title>66 Post Calendar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,19 +14,18 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1F4FA3">
 <style>
-/* The shop calendar: a month-by-month list, like the dates page in the back of a planner. Separate from Hot Jobs on purpose. */
+/* The post calendar: what goes out each day, where, with which photo, and where it stands. Dates (games, hours,
+   holidays) ride under each day as hooks. Separate from Hot Jobs on purpose. */
 :root {
-  --paper: #FBFAF6; --desk: #EFEDE7; --rule: #E4E1D8; --frame: #C9C5BA;
-  --ink: #1D1D1F; --muted: #77746C; --blue: #1F4FA3; --today: #FFF3D6;
-  --home: #1F4FA3; --home-ink: #fff; --away: #ECE9E1; --away-ink: #3A3833;
-  --hours: #D99A00; --hours-ink: #1D1D1F; --closed: #C3262C; --closed-ink: #fff;
-  --holiday: #2F8A4C; --holiday-ink: #fff; --event: #6B4AA3; --event-ink: #fff; --deadline: #E25A0C; --deadline-ink: #fff;
+  --paper: #FBFAF6; --desk: #EFEDE7; --rule: #E4E1D8; --frame: #C9C5BA; --card: #FFFFFF;
+  --ink: #1D1D1F; --muted: #77746C; --blue: #1F4FA3; --today: #FFF3D6; --red: #C3262C; --green: #2F8A4C;
+  --fb: #1F4FA3; --tt: #1D1D1F; --faces: #2F8A4C; --craft: #6B4AA3; --shelf: #D99A00; --timely: #E25A0C;
   --print: "Jost", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root {
-  --paper: #1C1C1E; --desk: #121213; --rule: #2C2C30; --frame: #3A3A3F;
-  --ink: #EDEBE6; --muted: #9C9A94; --blue: #7AA2FF; --today: #2E2716;
-  --home: #3B6FD6; --away: #2E2E33; --away-ink: #E2E0DA; --hours: #E6B23A; --closed: #E0524A; --holiday: #3FA865; --event: #8C6BD1; --deadline: #FF7A33;
+  --paper: #1C1C1E; --desk: #121213; --rule: #2C2C30; --frame: #3A3A3F; --card: #232326;
+  --ink: #EDEBE6; --muted: #9C9A94; --blue: #7AA2FF; --today: #2E2716; --red: #E0524A; --green: #3FA865;
+  --fb: #3B6FD6; --tt: #EDEBE6; --faces: #3FA865; --craft: #8C6BD1; --shelf: #E6B23A; --timely: #FF7A33;
   color-scheme: dark; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -41,53 +40,75 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gate p { margin: 0; color: var(--muted); }
 .gate input { font: inherit; font-size: 22px; letter-spacing: .15em; text-align: center; padding: 10px; border: 1px solid var(--frame); border-radius: 8px; background: var(--desk); color: var(--ink); }
 .gate .go { background: var(--ink); color: var(--paper); border: 0; border-radius: 8px; padding: 11px; font-weight: 500; }
-.gate .err { color: var(--closed); min-height: 1.2em; font-size: 14px; }
+.gate .err { color: var(--red); min-height: 1.2em; font-size: 14px; }
 
 .wrap { max-width: 760px; margin: 0 auto; padding: 10px max(12px, env(safe-area-inset-left, 0px)) 40px max(12px, env(safe-area-inset-right, 0px)); }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 4px 10px; }
 .title { font-weight: 300; font-size: clamp(24px, 5vw, 34px); letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
 .title b { font-weight: 600; color: var(--blue); }
-.sub { font-size: 13px; color: var(--muted); }
+.sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 4px 10px; }
 .chip { border: 1px solid var(--frame); background: var(--paper); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 .page { background: var(--paper); border: 1px solid var(--frame); border-radius: 6px; box-shadow: 0 1px 0 var(--frame), 0 8px 24px rgba(0,0,0,.06); overflow: hidden; }
-.month { padding: 14px 16px 6px; font-weight: 300; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; border-top: 1px solid var(--rule); }
-.month:first-child { border-top: 0; }
-.day { display: grid; grid-template-columns: 64px 1fr; gap: 0 10px; padding: 10px 14px 10px 12px; border-top: 1px solid var(--rule); }
+.week { padding: 14px 16px 6px; font-weight: 300; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.week:first-child { border-top: 0; }
+.week small { font-size: 12px; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.day { display: grid; grid-template-columns: 56px 1fr; gap: 0 10px; padding: 10px 12px 10px 10px; border-top: 1px solid var(--rule); }
 .day.today { background: var(--today); }
-.day.past { opacity: .5; }
-.date { text-align: center; line-height: 1; padding-top: 2px; }
-.date .num { font-size: 28px; font-weight: 300; }
-.date .dow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
-.day.today .dow { color: var(--closed); font-weight: 500; }
-.items { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.item { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.day.past { opacity: .55; }
+.date { text-align: center; line-height: 1; padding-top: 4px; }
+.date .num { font-size: 26px; font-weight: 300; }
+.date .dow { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.day.today .dow { color: var(--red); font-weight: 500; }
+.items { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.none { color: var(--muted); font-size: 14px; font-weight: 300; padding-top: 6px; }
+
+.post { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 10px 8px; cursor: pointer; }
+.post.posted { opacity: .6; }
+.post .head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.post .name { font-weight: 500; flex: 1 1 100%; margin-top: 4px; line-height: 1.25; }
+.post.posted .name { text-decoration: line-through; }
 .pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; line-height: 1.2; white-space: nowrap; }
-.pill.home { background: var(--home); color: var(--home-ink); }
-.pill.away { background: var(--away); color: var(--away-ink); }
-.pill.hours { background: var(--hours); color: var(--hours-ink); }
-.pill.closed { background: var(--closed); color: var(--closed-ink); }
-.pill.holiday { background: var(--holiday); color: var(--holiday-ink); }
-.pill.event { background: var(--event); color: var(--event-ink); }
-.pill.deadline { background: var(--deadline); color: var(--deadline-ink); }
-.pill.q { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
-.time { font-size: 14px; color: var(--muted); min-width: 62px; }
-.what { font-weight: 500; }
-.what.home { color: var(--blue); }
-.note { font-size: 13px; color: var(--muted); flex-basis: 100%; margin-left: 0; }
+.pill.fb { background: var(--fb); color: #fff; }
+.pill.tt { background: var(--tt); color: var(--paper); }
+.pill.faces { background: var(--faces); color: #fff; }
+.pill.craft { background: var(--craft); color: #fff; }
+.pill.shelf { background: var(--shelf); color: #1D1D1F; }
+.pill.timely { background: var(--timely); color: #fff; }
+.st { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; border: 1px solid var(--frame); color: var(--muted); white-space: nowrap; }
+.st.needs { border-color: var(--red); color: var(--red); }
+.st.drafted { border-style: dashed; color: var(--ink); }
+.st.ready { background: var(--green); border-color: var(--green); color: #fff; }
+.st.posted { background: var(--frame); border-color: var(--frame); color: var(--paper); }
+.line { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+.line b { color: var(--ink); font-weight: 500; }
+.line.need b { color: var(--red); }
+.line.q b { color: var(--timely); }
+.cap { display: none; margin-top: 8px; border-top: 1px dashed var(--rule); padding-top: 8px; }
+.post.open .cap { display: block; }
+.cap pre { margin: 0; font: inherit; font-size: 15px; white-space: pre-wrap; line-height: 1.4; }
+.cap .copy { margin-top: 8px; background: var(--ink); color: var(--paper); border: 0; border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 500; }
+.cap .copy.done { background: var(--green); }
+.tap { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.hook { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.hook .k { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--frame); border-radius: 999px; padding: 1px 6px; }
+.hook .k.home { background: var(--fb); color: #fff; border-color: var(--fb); }
+.hook .k.hours, .hook .k.closed { background: var(--shelf); color: #1D1D1F; border-color: var(--shelf); }
+.hook .k.closed { background: var(--red); color: #fff; border-color: var(--red); }
+.hook .k.deadline { background: var(--timely); color: #fff; border-color: var(--timely); }
+.hook .q { border: 1px dashed var(--muted); border-radius: 999px; padding: 0 6px; font-size: 11px; }
 .empty { padding: 24px 16px; color: var(--muted); }
 .foot { padding: 14px 4px 0; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 0; }
-.notes { padding: 12px 16px 16px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
-.notes div { margin: 4px 0; }
+.legend { padding: 10px 16px 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); line-height: 1.6; }
 </style>
 </head>
 <body>
 <form class="gate" id="gate" autocomplete="off">
-  <h1>66 <b>Calendar</b></h1>
-  <p>Hornets games, shop hours, dates coming up. Staff code, once per phone.</p>
+  <h1>66 <b>Posts</b></h1>
+  <p>The post calendar: what's going out this week, the photo it needs, and the caption to copy. Staff code, once per phone.</p>
   <input id="code" type="password" inputmode="text" autocapitalize="off" placeholder="code" aria-label="staff code">
   <button class="go" type="submit">Open</button>
   <div class="err" id="err"></div>
@@ -95,17 +116,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 <div class="wrap" id="cal" hidden>
   <div class="top">
-    <div><div class="title">66 <b>Calendar</b></div><div class="sub" id="sub"></div></div>
+    <div><div class="title">Post <b>Calendar</b></div><div class="sub" id="sub"></div></div>
   </div>
   <div class="filters" id="filters">
-    <button class="chip on" data-f="all">Everything</button>
-    <button class="chip" data-f="hornets">Hornets</button>
-    <button class="chip" data-f="shop">Shop hours</button>
-    <button class="chip" data-f="dates">Dates</button>
-    <button class="chip" data-f="home">Home games</button>
+    <button class="chip on" data-f="plan">The plan</button>
+    <button class="chip" data-f="needs">Needs a photo</button>
+    <button class="chip" data-f="tiktok">TikTok</button>
+    <button class="chip" data-f="dates">Dates only</button>
   </div>
   <div class="page" id="page"></div>
-  <div class="foot"><span id="updated"></span><span>Want something added? Tell Claude. <button id="lock" type="button">Lock</button></span></div>
+  <div class="foot"><span id="updated"></span><span>Tell Claude a caption or a date and it lands here. <button id="lock" type="button">Lock</button></span></div>
 </div>
 
 <script>
@@ -113,13 +133,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
   "use strict";
   const $ = (s) => document.querySelector(s);
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  let code = "", cal = null, filter = "all";
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let code = "", cal = null, filter = "plan";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
   const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   async function decrypt(env) {
@@ -129,42 +150,85 @@ button { font: inherit; color: inherit; cursor: pointer; }
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
-  function keep(e) {
-    if (filter === "all") return true;
-    if (filter === "home") return e.kind === "home";
-    return e.group === filter;
+  const stClass = (s) => s === "needs photo" ? "needs" : (s || "idea").replace(/\s+/g, "");
+  const whereClass = (w) => /tiktok/i.test(w || "") ? "tt" : "fb";
+  const whereLabel = (w) => /tiktok/i.test(w || "") ? "TikTok" : (w || "FB+IG").replace("+", " · ");
+  const evOrder = { home: 0, away: 1, hours: 2, closed: 2, deadline: 3, holiday: 4, event: 5 };
+  const evLabel = { home: "HOME", away: "away", hours: "hours", closed: "closed", holiday: "today", event: "event", deadline: "deadline" };
+
+  function keepPost(p) {
+    if (filter === "dates") return false;
+    if (filter === "needs") return p.status === "needs photo" || p.status === "idea";
+    if (filter === "tiktok") return /tiktok/i.test(p.where || "");
+    return true;
   }
-  const order = { home: 0, away: 1, hours: 2, closed: 2, deadline: 3, holiday: 4, event: 5 };
-  const label = { home: "HOME", away: "away", hours: "hours", closed: "closed", holiday: "holiday", event: "event", deadline: "deadline" };
+  function postHtml(p) {
+    const st = p.status || "idea";
+    let h = '<div class="post ' + (st === "posted" ? "posted" : "") + '" data-id="' + esc(p.id) + '"><div class="head">'
+      + '<span class="pill ' + whereClass(p.where) + '">' + esc(whereLabel(p.where)) + '</span>'
+      + (p.pillar ? '<span class="pill ' + esc(p.pillar) + '">' + esc(p.pillar) + '</span>' : "")
+      + '<span class="st ' + stClass(st) + '">' + esc(st) + '</span>'
+      + '<div class="name">' + esc(p.title) + '</div></div>';
+    if (p.photo) {
+      const need = /^NEED:/i.test(p.photo);
+      h += '<div class="line ' + (need ? "need" : "") + '"><b>' + (need ? "Shot to take:" : "Photo:") + '</b> ' + esc(p.photo.replace(/^NEED:\s*/i, "")) + "</div>";
+    }
+    if (p.confirm) h += '<div class="line q"><b>Still need from you:</b> ' + esc(p.confirm) + "</div>";
+    if (p.hook && st !== "posted") h += '<div class="line"><b>Why that day:</b> ' + esc(p.hook) + "</div>";
+    if (p.note) h += '<div class="line">' + esc(p.note) + "</div>";
+    if (p.caption) {
+      h += '<div class="tap">Tap for the caption</div><div class="cap"><pre>' + esc(p.caption) + '</pre><button class="copy" type="button">Copy caption</button></div>';
+    } else if (st !== "posted") {
+      h += '<div class="tap">Caption comes with the photo.</div>';
+    }
+    return h + "</div>";
+  }
+  function hookHtml(e) {
+    return '<div class="hook"><span class="k ' + esc(e.kind) + '">' + (evLabel[e.kind] || esc(e.kind)) + '</span>'
+      + (e.time ? '<span>' + esc(e.time) + '</span>' : "") + '<span>' + esc(e.title) + '</span>'
+      + (e.confirm ? '<span class="q">confirm</span>' : "") + "</div>";
+  }
 
   function render() {
     const t = today(), tIso = iso(t);
-    const from = new Date(t); from.setDate(from.getDate() - 3);           // yesterday and a couple days back, faded
-    const evs = (cal.events || []).filter(keep).filter((e) => e.date >= iso(from))
-      .sort((a, b) => a.date.localeCompare(b.date) || (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || String(a.time || "").localeCompare(String(b.time || "")));
+    const posts = (cal.posts || []).filter(keepPost);
+    const events = (cal.events || []).sort((a, b) => (evOrder[a.kind] ?? 9) - (evOrder[b.kind] ?? 9) || String(a.time || "").localeCompare(String(b.time || "")));
+    const byDay = {};
+    for (const p of posts) (byDay[p.date] = byDay[p.date] || { posts: [], events: [] }).posts.push(p);
+    for (const e of events) (byDay[e.date] = byDay[e.date] || { posts: [], events: [] }).events.push(e);
+    // this week and next week show every day Mon-Sat (Sun only if something is on it); later weeks show only days with something
+    const monday = addDays(t, -((t.getDay() + 6) % 7));
+    const twoWeeksEnd = iso(addDays(monday, 13));
+    const dayList = [];
+    for (let i = 0; i < 14; i++) { const d = addDays(monday, i); if (d.getDay() !== 0 || byDay[iso(d)]) dayList.push(iso(d)); }
+    const later = Object.keys(byDay).filter((k) => k > twoWeeksEnd).sort();
     const page = $("#page");
-    if (!evs.length) { page.innerHTML = '<div class="empty">Nothing on the calendar for this.</div>'; return; }
-    let html = "", lastMonth = "", lastDay = "";
-    for (const e of evs) {
-      const d = parse(e.date);
-      const mKey = d.getFullYear() + "-" + d.getMonth();
-      if (mKey !== lastMonth) { if (lastDay) html += "</div></div>"; html += '<div class="month">' + MON[d.getMonth()] + " " + d.getFullYear() + "</div>"; lastMonth = mKey; lastDay = ""; }
-      if (e.date !== lastDay) {
-        if (lastDay) html += "</div></div>";
-        const cls = e.date === tIso ? " today" : (e.date < tIso ? " past" : "");
-        html += '<div class="day' + cls + '"><div class="date"><div class="num">' + d.getDate() + '</div><div class="dow">' + (e.date === tIso ? "today" : DOW[d.getDay()]) + '</div></div><div class="items">';
-        lastDay = e.date;
+    const weekOf = (k) => { const d = parse(k); const m = addDays(d, -((d.getDay() + 6) % 7)); return iso(m); };
+    let html = "", lastWeek = "";
+    const allDays = filter === "dates" ? Object.keys(byDay).filter((k) => k >= iso(addDays(t, -3))).sort() : dayList.concat(later);
+    if (!allDays.length) { page.innerHTML = '<div class="empty">Nothing here yet.</div>'; return; }
+    for (const k of allDays) {
+      if (k < tIso && !(byDay[k] && (byDay[k].posts.length || byDay[k].events.length))) continue;   // empty past days: skip
+      const wk = weekOf(k);
+      if (wk !== lastWeek) {
+        const wd = parse(wk), we = addDays(wd, 5);
+        const name = wk === iso(monday) ? "This week" : (wk === iso(addDays(monday, 7)) ? "Next week" : "Week of " + MON[wd.getMonth()] + " " + wd.getDate());
+        html += '<div class="week">' + name + '<small>' + MON[wd.getMonth()] + " " + wd.getDate() + " - " + MON[we.getMonth()] + " " + we.getDate() + "</small></div>";
+        lastWeek = wk;
       }
-      html += '<div class="item"><span class="pill ' + esc(e.kind) + '">' + (label[e.kind] || esc(e.kind)) + '</span>'
-        + (e.time ? '<span class="time">' + esc(e.time) + '</span>' : "")
-        + '<span class="what ' + (e.kind === "home" ? "home" : "") + '">' + esc(e.title) + '</span>'
-        + (e.confirm ? '<span class="pill q">confirm</span>' : "")
-        + (e.note ? '<span class="note">' + esc(e.note) + '</span>' : "") + "</div>";
+      const d = parse(k), day = byDay[k] || { posts: [], events: [] };
+      const cls = k === tIso ? " today" : (k < tIso ? " past" : "");
+      html += '<div class="day' + cls + '"><div class="date"><div class="num">' + d.getDate() + '</div><div class="dow">' + (k === tIso ? "today" : DOW[d.getDay()]) + '</div></div><div class="items">';
+      if (filter !== "dates") {
+        html += day.posts.map(postHtml).join("");
+        if (!day.posts.length && d.getDay() !== 0) html += '<div class="none">' + (k < tIso ? "" : "nothing planned") + "</div>";
+      }
+      html += day.events.map(hookHtml).join("");
+      html += "</div></div>";
     }
-    html += "</div></div>";
-    if (cal.notes && cal.notes.length && filter === "all") html += '<div class="notes">' + cal.notes.map((n) => "<div>" + esc(n) + "</div>").join("") + "</div>";
+    if (filter === "plan") html += '<div class="legend">Faces = people, Craft = the work up close, Shelf = what we sell, Timely = a date or a trend. '
+      + 'Red "shot to take" means the caption is written and only needs the picture: drop it in the Social Media Content album and Claude pairs them up. Nothing posts on its own.</div>';
     page.innerHTML = html;
-    const todayEl = page.querySelector(".day.today"); if (todayEl && !render.scrolled) { render.scrolled = true; }
   }
 
   async function load() {
@@ -173,8 +237,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
     cal = await decrypt(await r.json());
     const up = cal.updated ? new Date(cal.updated) : null;
     $("#updated").textContent = up ? "Updated " + (up.getMonth() + 1) + "/" + up.getDate() + " " + up.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-    const n = (cal.events || []).filter((e) => e.kind === "home" && e.date >= iso(today())).length;
-    $("#sub").textContent = n ? n + " home game" + (n === 1 ? "" : "s") + " coming up" : "Vinita, OK";
+    const t = iso(today()), wkEnd = iso(addDays(today(), 7));
+    const soon = (cal.posts || []).filter((p) => p.date >= t && p.date <= wkEnd && p.status !== "posted");
+    const need = soon.filter((p) => p.status === "needs photo").length, ready = soon.filter((p) => p.status === "ready").length;
+    const bits = [];
+    if (soon.length) bits.push(soon.length + " post" + (soon.length === 1 ? "" : "s") + " in the next 7 days");
+    if (need) bits.push(need + " waiting on a photo");
+    if (ready) bits.push(ready + " ready to post");
+    $("#sub").textContent = bits.join(" · ") || "Nothing planned for the next 7 days";
     render();
   }
   async function open(c) {
@@ -190,6 +260,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   $("#filters").addEventListener("click", (ev) => {
     const b = ev.target.closest(".chip"); if (!b) return;
     filter = b.dataset.f; document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b)); render();
+  });
+  $("#page").addEventListener("click", async (ev) => {
+    const copy = ev.target.closest(".copy");
+    if (copy) {
+      ev.stopPropagation();
+      const text = copy.parentElement.querySelector("pre").textContent;
+      try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; copy.classList.add("done"); }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(copy.parentElement.querySelector("pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Selected, now copy"; }
+      setTimeout(() => { copy.textContent = "Copy caption"; copy.classList.remove("done"); }, 2500);
+      return;
+    }
+    const post = ev.target.closest(".post");
+    if (post && post.querySelector(".cap")) { post.classList.toggle("open"); post.querySelector(".tap").textContent = post.classList.contains("open") ? "Tap to close" : "Tap for the caption"; }
   });
   $("#lock").addEventListener("click", () => { try { localStorage.removeItem("shopcal.code"); } catch (e) {} location.reload(); });
   let saved = null; try { saved = localStorage.getItem("shopcal.code"); } catch (e) {}
