@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="66 Calendar">
+<title>66 Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-32.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F4FA3">
+<style>
+/* The shop calendar: a month-by-month list, like the dates page in the back of a planner. Separate from Hot Jobs on purpose. */
+:root {
+  --paper: #FBFAF6; --desk: #EFEDE7; --rule: #E4E1D8; --frame: #C9C5BA;
+  --ink: #1D1D1F; --muted: #77746C; --blue: #1F4FA3; --today: #FFF3D6;
+  --home: #1F4FA3; --home-ink: #fff; --away: #ECE9E1; --away-ink: #3A3833;
+  --hours: #D99A00; --hours-ink: #1D1D1F; --closed: #C3262C; --closed-ink: #fff;
+  --holiday: #2F8A4C; --holiday-ink: #fff; --event: #6B4AA3; --event-ink: #fff; --deadline: #E25A0C; --deadline-ink: #fff;
+  --print: "Jost", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #1C1C1E; --desk: #121213; --rule: #2C2C30; --frame: #3A3A3F;
+  --ink: #EDEBE6; --muted: #9C9A94; --blue: #7AA2FF; --today: #2E2716;
+  --home: #3B6FD6; --away: #2E2E33; --away-ink: #E2E0DA; --hours: #E6B23A; --closed: #E0524A; --holiday: #3FA865; --event: #8C6BD1; --deadline: #FF7A33;
+  color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--desk); color: var(--ink); font-family: var(--print); font-size: 16px; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.gate { max-width: 340px; margin: 12vh auto 0; background: var(--paper); border: 1px solid var(--frame); border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.gate h1 { font-weight: 300; font-size: 30px; letter-spacing: .02em; margin: 0; }
+.gate h1 b { font-weight: 600; color: var(--blue); }
+.gate p { margin: 0; color: var(--muted); }
+.gate input { font: inherit; font-size: 22px; letter-spacing: .15em; text-align: center; padding: 10px; border: 1px solid var(--frame); border-radius: 8px; background: var(--desk); color: var(--ink); }
+.gate .go { background: var(--ink); color: var(--paper); border: 0; border-radius: 8px; padding: 11px; font-weight: 500; }
+.gate .err { color: var(--closed); min-height: 1.2em; font-size: 14px; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 10px max(12px, env(safe-area-inset-left, 0px)) 40px max(12px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 4px 10px; }
+.title { font-weight: 300; font-size: clamp(24px, 5vw, 34px); letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
+.title b { font-weight: 600; color: var(--blue); }
+.sub { font-size: 13px; color: var(--muted); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 4px 10px; }
+.chip { border: 1px solid var(--frame); background: var(--paper); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.page { background: var(--paper); border: 1px solid var(--frame); border-radius: 6px; box-shadow: 0 1px 0 var(--frame), 0 8px 24px rgba(0,0,0,.06); overflow: hidden; }
+.month { padding: 14px 16px 6px; font-weight: 300; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; border-top: 1px solid var(--rule); }
+.month:first-child { border-top: 0; }
+.day { display: grid; grid-template-columns: 64px 1fr; gap: 0 10px; padding: 10px 14px 10px 12px; border-top: 1px solid var(--rule); }
+.day.today { background: var(--today); }
+.day.past { opacity: .5; }
+.date { text-align: center; line-height: 1; padding-top: 2px; }
+.date .num { font-size: 28px; font-weight: 300; }
+.date .dow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.day.today .dow { color: var(--closed); font-weight: 500; }
+.items { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.item { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; line-height: 1.2; white-space: nowrap; }
+.pill.home { background: var(--home); color: var(--home-ink); }
+.pill.away { background: var(--away); color: var(--away-ink); }
+.pill.hours { background: var(--hours); color: var(--hours-ink); }
+.pill.closed { background: var(--closed); color: var(--closed-ink); }
+.pill.holiday { background: var(--holiday); color: var(--holiday-ink); }
+.pill.event { background: var(--event); color: var(--event-ink); }
+.pill.deadline { background: var(--deadline); color: var(--deadline-ink); }
+.pill.q { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+.time { font-size: 14px; color: var(--muted); min-width: 62px; }
+.what { font-weight: 500; }
+.what.home { color: var(--blue); }
+.note { font-size: 13px; color: var(--muted); flex-basis: 100%; margin-left: 0; }
+.empty { padding: 24px 16px; color: var(--muted); }
+.foot { padding: 14px 4px 0; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 0; }
+.notes { padding: 12px 16px 16px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+.notes div { margin: 4px 0; }
+</style>
+</head>
+<body>
+<form class="gate" id="gate" autocomplete="off">
+  <h1>66 <b>Calendar</b></h1>
+  <p>Hornets games, shop hours, dates coming up. Staff code, once per phone.</p>
+  <input id="code" type="password" inputmode="text" autocapitalize="off" placeholder="code" aria-label="staff code">
+  <button class="go" type="submit">Open</button>
+  <div class="err" id="err"></div>
+</form>
+
+<div class="wrap" id="cal" hidden>
+  <div class="top">
+    <div><div class="title">66 <b>Calendar</b></div><div class="sub" id="sub"></div></div>
+  </div>
+  <div class="filters" id="filters">
+    <button class="chip on" data-f="all">Everything</button>
+    <button class="chip" data-f="hornets">Hornets</button>
+    <button class="chip" data-f="shop">Shop hours</button>
+    <button class="chip" data-f="dates">Dates</button>
+    <button class="chip" data-f="home">Home games</button>
+  </div>
+  <div class="page" id="page"></div>
+  <div class="foot"><span id="updated"></span><span>Want something added? Tell Claude. <button id="lock" type="button">Lock</button></span></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  let code = "", cal = null, filter = "all";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = (n) => String(n).padStart(2, "0");
+  const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function decrypt(env) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(env.salt), iterations: env.iter || 120000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(env.iv) }, key, b64(env.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  function keep(e) {
+    if (filter === "all") return true;
+    if (filter === "home") return e.kind === "home";
+    return e.group === filter;
+  }
+  const order = { home: 0, away: 1, hours: 2, closed: 2, deadline: 3, holiday: 4, event: 5 };
+  const label = { home: "HOME", away: "away", hours: "hours", closed: "closed", holiday: "holiday", event: "event", deadline: "deadline" };
+
+  function render() {
+    const t = today(), tIso = iso(t);
+    const from = new Date(t); from.setDate(from.getDate() - 3);           // yesterday and a couple days back, faded
+    const evs = (cal.events || []).filter(keep).filter((e) => e.date >= iso(from))
+      .sort((a, b) => a.date.localeCompare(b.date) || (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || String(a.time || "").localeCompare(String(b.time || "")));
+    const page = $("#page");
+    if (!evs.length) { page.innerHTML = '<div class="empty">Nothing on the calendar for this.</div>'; return; }
+    let html = "", lastMonth = "", lastDay = "";
+    for (const e of evs) {
+      const d = parse(e.date);
+      const mKey = d.getFullYear() + "-" + d.getMonth();
+      if (mKey !== lastMonth) { if (lastDay) html += "</div></div>"; html += '<div class="month">' + MON[d.getMonth()] + " " + d.getFullYear() + "</div>"; lastMonth = mKey; lastDay = ""; }
+      if (e.date !== lastDay) {
+        if (lastDay) html += "</div></div>";
+        const cls = e.date === tIso ? " today" : (e.date < tIso ? " past" : "");
+        html += '<div class="day' + cls + '"><div class="date"><div class="num">' + d.getDate() + '</div><div class="dow">' + (e.date === tIso ? "today" : DOW[d.getDay()]) + '</div></div><div class="items">';
+        lastDay = e.date;
+      }
+      html += '<div class="item"><span class="pill ' + esc(e.kind) + '">' + (label[e.kind] || esc(e.kind)) + '</span>'
+        + (e.time ? '<span class="time">' + esc(e.time) + '</span>' : "")
+        + '<span class="what ' + (e.kind === "home" ? "home" : "") + '">' + esc(e.title) + '</span>'
+        + (e.confirm ? '<span class="pill q">confirm</span>' : "")
+        + (e.note ? '<span class="note">' + esc(e.note) + '</span>' : "") + "</div>";
+    }
+    html += "</div></div>";
+    if (cal.notes && cal.notes.length && filter === "all") html += '<div class="notes">' + cal.notes.map((n) => "<div>" + esc(n) + "</div>").join("") + "</div>";
+    page.innerHTML = html;
+    const todayEl = page.querySelector(".day.today"); if (todayEl && !render.scrolled) { render.scrolled = true; }
+  }
+
+  async function load() {
+    const r = await fetch("cal.enc.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("no calendar file");
+    cal = await decrypt(await r.json());
+    const up = cal.updated ? new Date(cal.updated) : null;
+    $("#updated").textContent = up ? "Updated " + (up.getMonth() + 1) + "/" + up.getDate() + " " + up.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    const n = (cal.events || []).filter((e) => e.kind === "home" && e.date >= iso(today())).length;
+    $("#sub").textContent = n ? n + " home game" + (n === 1 ? "" : "s") + " coming up" : "Vinita, OK";
+    render();
+  }
+  async function open(c) {
+    code = c;
+    await load();
+    try { localStorage.setItem("shopcal.code", c); } catch (e) {}
+    $("#gate").hidden = true; $("#cal").hidden = false;
+  }
+  $("#gate").addEventListener("submit", async (ev) => {
+    ev.preventDefault(); $("#err").textContent = "";
+    try { await open($("#code").value.trim()); } catch (e) { $("#err").textContent = "That code didn't open it."; }
+  });
+  $("#filters").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".chip"); if (!b) return;
+    filter = b.dataset.f; document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b)); render();
+  });
+  $("#lock").addEventListener("click", () => { try { localStorage.removeItem("shopcal.code"); } catch (e) {} location.reload(); });
+  let saved = null; try { saved = localStorage.getItem("shopcal.code"); } catch (e) {}
+  if (saved) open(saved).catch(() => { try { localStorage.removeItem("shopcal.code"); } catch (e) {} });
+  setInterval(() => { if (cal) load().catch(() => {}); }, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
