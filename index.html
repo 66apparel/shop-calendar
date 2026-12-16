@@ -81,6 +81,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .st.needs { border-color: var(--red); color: var(--red); }
 .st.drafted { border-style: dashed; color: var(--ink); }
 .st.ready { background: var(--green); border-color: var(--green); color: #fff; }
+.st.scheduled { background: var(--blue); border-color: var(--blue); color: #fff; }
 .st.posted { background: var(--frame); border-color: var(--frame); color: var(--paper); }
 .mock { display: block; width: 100%; max-width: 300px; margin: 8px 0 2px; border-radius: 6px; border: 1px solid var(--rule); }
 .line { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
@@ -241,7 +242,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     const up = cal.updated ? new Date(cal.updated) : null;
     $("#updated").textContent = up ? "Updated " + (up.getMonth() + 1) + "/" + up.getDate() + " " + up.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     const t = iso(today()), wkEnd = iso(addDays(today(), 7));
-    const soon = (cal.posts || []).filter((p) => p.date >= t && p.date <= wkEnd && p.status !== "posted");
+    const soon = (cal.posts || []).filter((p) => p.date >= t && p.date <= wkEnd && p.status !== "posted" && p.status !== "scheduled");
     const need = soon.filter((p) => p.status === "needs photo").length, ready = soon.filter((p) => p.status === "ready").length;
     const bits = [];
     if (soon.length) bits.push(soon.length + " post" + (soon.length === 1 ? "" : "s") + " in the next 7 days");
