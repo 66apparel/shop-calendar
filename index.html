@@ -82,6 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .st.drafted { border-style: dashed; color: var(--ink); }
 .st.ready { background: var(--green); border-color: var(--green); color: #fff; }
 .st.posted { background: var(--frame); border-color: var(--frame); color: var(--paper); }
+.mock { display: block; width: 100%; max-width: 300px; margin: 8px 0 2px; border-radius: 6px; border: 1px solid var(--rule); }
 .line { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
 .line b { color: var(--ink); font-weight: 500; }
 .line.need b { color: var(--red); }
@@ -169,10 +170,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
       + (p.pillar ? '<span class="pill ' + esc(p.pillar) + '">' + esc(p.pillar) + '</span>' : "")
       + '<span class="st ' + stClass(st) + '">' + esc(st) + '</span>'
       + '<div class="name">' + esc(p.title) + '</div></div>';
+    if (p.mock_data && st !== "posted") h += '<img class="mock" src="' + p.mock_data + '" alt="sample of the shot" loading="lazy">';
     if (p.photo) {
       const need = /^NEED:/i.test(p.photo);
       h += '<div class="line ' + (need ? "need" : "") + '"><b>' + (need ? "Shot to take:" : "Photo:") + '</b> ' + esc(p.photo.replace(/^NEED:\s*/i, "")) + "</div>";
     }
+    if (p.how && st !== "posted") h += '<div class="line"><b>How:</b> ' + esc(p.how) + "</div>";
     if (p.confirm) h += '<div class="line q"><b>Still need from you:</b> ' + esc(p.confirm) + "</div>";
     if (p.hook && st !== "posted") h += '<div class="line"><b>Why that day:</b> ' + esc(p.hook) + "</div>";
     if (p.note) h += '<div class="line">' + esc(p.note) + "</div>";
@@ -227,7 +230,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       html += "</div></div>";
     }
     if (filter === "plan") html += '<div class="legend">Faces = people, Craft = the work up close, Shelf = what we sell, Timely = a date or a trend. '
-      + 'Red "shot to take" means the caption is written and only needs the picture: drop it in the Social Media Content album and Claude pairs them up. Nothing posts on its own.</div>';
+      + 'The picture on a card is a SAMPLE of the shot (drawn, not real, never post it). Red "shot to take" means the caption is written and only needs the picture: drop it in the Social Media Content album and Claude pairs them up. Nothing posts on its own.</div>';
     page.innerHTML = html;
   }
 
