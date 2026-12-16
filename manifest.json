@@ -1,6 +1,6 @@
 {
-  "name": "66 Calendar",
-  "short_name": "66 Calendar",
+  "name": "66 Post Calendar",
+  "short_name": "66 Posts",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#EFEDE7",
